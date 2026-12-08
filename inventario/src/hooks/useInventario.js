@@ -1,18 +1,26 @@
 import { useState, useEffect } from 'react'
 
-const CLAVE = 'inventario'
-
-function leerGuardado() {
-  const guardado = localStorage.getItem(CLAVE)
-  return guardado ? JSON.parse(guardado) : []
-}
+const API = import.meta.env.VITE_API_URL
 
 export function useInventario() {
-  const [items, setItems] = useState(leerGuardado)
+  const [items, setItems] = useState([])
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState(null)
 
-  useEffect(() => {
-    localStorage.setItem(CLAVE, JSON.stringify(items))
-  }, [items])
+  async function cargar() {
+    try {
+      const res = await fetch( `${API}/api/productos/` )
+      if (!res.ok) throw new Error( 'No se pudieron cargar los productos' )
+      const datos = await res.json()
+      setItems(datos)
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setCargando(false) 
+    }
+  }
+
+  useEffect(() => { cargar() }, [])
 
   function agregar(nombre, cantidad) {
     const nuevo = {
@@ -30,5 +38,5 @@ export function useInventario() {
   const vaciar = () => setItems([])
   const total = items.reduce((suma, i) => suma + i.cantidad, 0)
 
-  return { items, agregar, cambiar, vaciar, total }
+  return { items, agregar, cambiar, vaciar, total, cargando, error }
 }
